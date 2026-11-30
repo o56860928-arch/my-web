@@ -89,6 +89,14 @@ button{font:inherit;color:inherit}
 .btn.add{display:block;width:100%;margin-top:12px;background:var(--accent-soft);color:var(--accent)}
 .docs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 .docs.fl{margin:8px 4px 0}
+.vault{margin:10px 4px 0}
+.vault .vi{display:flex;align-items:center;gap:8px;background:var(--card,#fff);border:1px solid var(--line,#E5E8EB);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.vault .vi .vt{flex:1;min-width:0}.vault .vi b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vault .vi small{color:var(--ink3,#8B95A1);font-size:11px}
+.vault button{border:0;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.vault .vo{background:var(--accent-soft);color:var(--accent)}
+.vault .vm{background:none;color:var(--ink3,#8B95A1);font-size:12px;font-weight:500;text-decoration:underline;padding:6px 3px}
+.vault .vadd{width:100%;background:var(--fill);color:var(--accent);padding:12px;font-size:14px}
+
 .docs .dv{border:0;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:700;background:var(--accent-soft);color:var(--accent);cursor:pointer;white-space:nowrap}
 .docs .dv.no{background:var(--fill);color:var(--ink2)}
 .docs .dx{border:0;background:none;color:var(--ink3,#8B95A1);font-size:12px;cursor:pointer;padding:6px 2px;text-decoration:underline}
@@ -580,6 +588,10 @@ body{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 40px)}
 <dl class="tk-meta"><div><dt>요금</dt><dd>€38 × 2, Category III</dd></div><div><dt>좌석</dt><dd>지정 없음</dd></div><div><dt>주의</dt><dd>시작 후 입장 불가</dd></div></dl></div>
 <div class="tk-stub"><span class="stamp">예매했어요</span><div class="tk-seat">입장권 2장</div><p class="tk-must">공연 30분 전부터 입장, 화장실은 교회 밖. 휴대폰이나 출력본의 QR을 준비하세요</p><div class="docs" data-docs="tk1:입장권 1,tk2:입장권 2"></div></div></article></div>
     <p class="hint">12/25는 15:17 빈 도착, 체크인 후 크리스마스마켓과 저녁을 먹고 19:45까지 카를 성당으로 가는 일정이에요.</p>
+    <div class="sh"><h3>서류함</h3><small>예약 파일 모아두기</small></div>
+    <div class="list-card"><div class="rw"><div class="rk"><b>입장권</b>세체니 온천</div><div class="rv"><div class="docs" data-docs="sz:입장권"></div></div></div><div class="rw"><div class="rk"><b>보험</b>여행자 보험</div><div class="rv"><div class="docs" data-docs="ins:보험 증권"></div></div></div></div>
+    <div class="vault"><div id="vaultList"></div><button type="button" class="vadd" id="vaultAdd">+ 예약 파일 추가</button></div>
+    <p class="hint">여러 장을 한 번에 고를 수 있어요. 파일은 이 기기에만 저장돼요. 폰과 PC에서 각각 넣어야 하고, 브라우저 데이터를 지우면 사라져요.</p>
   </div>
 
   <div class="view" data-view="stay" id="stay">
@@ -1510,6 +1522,19 @@ document.addEventListener("click",function(e){
   if(b.hasAttribute("data-open"))showDoc(b.getAttribute("data-open"));
   else if(b.hasAttribute("data-add"))addDoc(b.getAttribute("data-add"));
   else addDoc(b.getAttribute("data-swap"));
+});
+
+var many=document.createElement("input");many.type="file";many.multiple=true;many.accept="application/pdf,image/*";many.style.display="none";document.body.appendChild(many);
+function allX(){return open().then(function(db){return new Promise(function(res){var out=[];var t=db.transaction(ST,"readonly");var c=t.objectStore(ST).openCursor();c.onsuccess=function(){var k=c.result;if(k){if(String(k.key).indexOf("x_")===0)out.push({id:k.key,v:k.value});k.continue();}};t.oncomplete=function(){out.sort(function(a,b){return (a.v.at||0)-(b.v.at||0);});res(out);};t.onerror=function(){res([]);};});}).catch(function(){return [];});}
+function esc(x){return String(x).replace(/[&<>"]/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];});}
+function renderVault(){var box=document.getElementById("vaultList");if(!box)return;allX().then(function(a){box.innerHTML=a.map(function(o){return '<div class="vi"><div class="vt"><b>'+esc(o.v.label||o.v.name)+'</b><small>'+esc(o.v.name||"")+'</small></div><button type="button" class="vo" data-open="'+o.id+'">열기</button><button type="button" class="vm" data-ren="'+o.id+'">이름</button><button type="button" class="vm" data-del="'+o.id+'">삭제</button></div>';}).join("");});}
+var _ra=renderAll;renderAll=function(){_ra();renderVault();};
+var vb=document.getElementById("vaultAdd");
+if(vb)vb.addEventListener("click",function(){many.value="";many.onchange=function(){var fs=[].slice.call(many.files||[]);if(!fs.length)return;var n=Date.now();Promise.all(fs.map(function(f,i){var lab=f.name.replace(/\.[^.]+$/,"");return putDoc("x_"+(n+i),{blob:f,name:f.name,type:f.type,label:lab,at:n+i});})).then(renderAll).catch(function(){alert("이 브라우저에서는 파일을 저장할 수 없어요. 사생활 보호 모드인지 확인해 주세요.");});};many.click();});
+document.addEventListener("click",function(e){
+  var r=e.target.closest&&e.target.closest("[data-ren],[data-del]");if(!r)return;
+  if(r.hasAttribute("data-del")){if(confirm("이 파일을 삭제할까요?"))delDoc(r.getAttribute("data-del")).then(renderAll);}
+  else{var id=r.getAttribute("data-ren");getDoc(id).then(function(v){var n=prompt("파일 이름",v.label||v.name);if(n&&n.trim()){v.label=n.trim();return putDoc(id,v);}}).then(renderAll);}
 });
 renderAll();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
